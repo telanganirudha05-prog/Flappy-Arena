@@ -1,0 +1,451 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FLAPPY ARENA</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#080d19;--panel:#111a2d;--line:#23324b;
+ --blue:#48a9ff;--cyan:#54e6ef;--gold:#ffd66b;
+ --muted:#8291aa;--white:#f4f8ff;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--white);
+ font-family:Outfit,Arial,sans-serif;min-height:100vh;
+ background-image:
+ radial-gradient(ellipse at 15% 0%,#15345b55,transparent 45%),
+ radial-gradient(ellipse at 90% 75%,#143d5350,transparent 40%);
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.topbar{
+ height:76px;border-bottom:1px solid var(--line);
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 6%;background:#0a1120dd;
+}
+.brand{font-size:22px;font-weight:900;letter-spacing:2px}
+.brand span{color:var(--cyan)}
+.live{font-size:12px;color:#7df2bd;letter-spacing:1px}
+.dot{display:inline-block;width:8px;height:8px;background:#5de9a8;border-radius:50%;margin-right:7px;box-shadow:0 0 12px #5de9a8}
+main{max-width:1120px;margin:35px auto;padding:0 18px}
+.hero{text-align:center;margin-bottom:28px}
+.eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:4px}
+h1{font-size:clamp(34px,7vw,55px);margin:9px 0;font-weight:900;letter-spacing:-2px}
+h1 span{color:var(--blue)}
+.subtitle{color:var(--muted);font-size:14px}
+.layout{
+ display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,.8fr);
+ gap:18px;align-items:start;
+}
+.panel{
+ background:linear-gradient(145deg,#16233a,#0e1729);
+ border:1px solid var(--line);border-radius:20px;
+ padding:18px;box-shadow:0 15px 45px #0004;
+}
+.game-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.section-title{font-weight:800;font-size:14px;letter-spacing:1px}
+.tag{font-size:10px;color:var(--cyan);border:1px solid #28617a;padding:5px 9px;border-radius:20px}
+.scorebox{
+ display:flex;justify-content:space-around;
+ background:#0a1323;border:1px solid #263954;
+ border-radius:13px;padding:12px;margin-bottom:13px;
+}
+.scoreitem{text-align:center}
+.scoreitem small{display:block;color:var(--muted);font-size:10px;letter-spacing:1px}
+.scoreitem strong{font-size:25px}
+#score{color:var(--gold)}
+.gamewrap{
+ position:relative;overflow:hidden;border-radius:15px;
+ border:1px solid #42678c;background:#4ab9dc;
+}
+canvas{width:100%;height:auto;display:block;touch-action:manipulation}
+.overlay{
+ position:absolute;inset:0;display:flex;align-items:center;
+ justify-content:center;text-align:center;padding:20px;
+ background:#07132699;backdrop-filter:blur(5px);
+}
+.overlay.hidden{display:none}
+.overlay-content{max-width:270px}
+.overlay h2{font-size:30px;margin:0 0 8px}
+.overlay p{font-size:13px;color:#c3d4ec;line-height:1.6}
+.primary{
+ width:100%;padding:15px;border:0;border-radius:12px;
+ color:#071322;background:linear-gradient(100deg,#55e5ec,#5da8ff);
+ font-weight:900;letter-spacing:2px;
+ box-shadow:0 7px 24px #48a9ff40;
+ transition:.2s;
+}
+.primary:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.hint{text-align:center;color:var(--muted);font-size:11px;margin:13px 0 2px}
+.profile{margin-bottom:16px}
+.profile-head{font-weight:800;margin-bottom:12px}
+.inputrow{display:flex;gap:7px}
+input{
+ min-width:0;flex:1;background:#091426;border:1px solid #30435e;
+ border-radius:10px;color:white;padding:12px;outline:none;
+}
+input:focus{border-color:var(--blue)}
+.secondary{
+ border:1px solid #365071;background:#1b2b43;color:white;
+ padding:10px 13px;border-radius:10px;font-weight:700;
+}
+.playerlabel{font-size:11px;color:var(--muted);margin-top:10px}
+.leader-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}
+.refresh{background:transparent;color:var(--cyan);border:0;font-size:11px;font-weight:700}
+.rank{
+ display:flex;align-items:center;gap:11px;
+ padding:12px 9px;border-bottom:1px solid #243149;
+}
+.rank:last-child{border:0}
+.medal{font-size:19px;width:27px;text-align:center}
+.rankname{flex:1;min-width:0}
+.rankname strong{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis}
+.rankname small{font-size:10px;color:var(--muted)}
+.rankscore{font-weight:900;color:var(--gold)}
+.empty{text-align:center;color:var(--muted);font-size:12px;padding:25px 5px}
+.info{
+ display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;
+ margin-top:18px;
+}
+.info div{background:#111d31;border:1px solid var(--line);border-radius:12px;padding:13px;text-align:center}
+.info strong{display:block;font-size:12px;margin-bottom:5px}
+.info small{color:var(--muted);font-size:10px}
+footer{text-align:center;color:#64738b;font-size:11px;padding:28px}
+@media(max-width:760px){
+ main{margin:24px auto}
+ .layout{grid-template-columns:1fr}
+ .topbar{padding:0 18px}
+ .info{gap:6px}
+ .info div{padding:10px 4px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <div class="brand">FLAPPY<span>ARENA</span></div>
+ <div class="live"><span class="dot"></span>ARCADE ONLINE</div>
+</header>
+
+<main>
+ <section class="hero">
+  <div class="eyebrow">THE ULTIMATE FLYING CHALLENGE</div>
+  <h1>FLAPPY <span>ARENA</span></h1>
+  <div class="subtitle">One bird. Endless pipes. Global competition.</div>
+ </section>
+
+ <div class="layout">
+  <section class="panel">
+   <div class="game-head">
+    <div class="section-title">YOUR GAME</div>
+    <div class="tag">● ARCADE MODE</div>
+   </div>
+
+   <div class="scorebox">
+    <div class="scoreitem"><small>CURRENT SCORE</small><strong id="score">0</strong></div>
+    <div class="scoreitem"><small>PERSONAL BEST</small><strong id="best">0</strong></div>
+   </div>
+
+   <div class="gamewrap">
+    <canvas id="game" width="400" height="480"></canvas>
+    <div class="overlay" id="overlay">
+     <div class="overlay-content">
+      <div style="font-size:55px">🐤</div>
+      <h2 id="overlayTitle">Ready to fly?</h2>
+      <p id="overlayText">Tap the button and start your journey to the top of the leaderboard.</p>
+      <button class="primary" id="play">START GAME</button>
+     </div>
+    </div>
+   </div>
+   <div class="hint">TAP / CLICK / SPACEBAR TO FLY</div>
+  </section>
+
+  <aside>
+   <section class="panel profile">
+    <div class="profile-head">YOUR PLAYER PROFILE</div>
+    <div class="inputrow">
+     <input id="username" maxlength="16" placeholder="Enter username">
+     <button class="secondary" id="save">SAVE</button>
+    </div>
+    <div class="playerlabel" id="playerLabel">No player selected</div>
+   </section>
+
+   <section class="panel">
+    <div class="leader-head">
+     <div class="section-title">🏆 TOP PLAYERS</div>
+     <button class="refresh" id="refresh">↻ REFRESH</button>
+    </div>
+    <div id="board">
+     <div class="empty">Connect your online leaderboard to see scores.</div>
+    </div>
+    <div class="playerlabel" id="connection">Leaderboard not configured</div>
+   </section>
+  </aside>
+ </div>
+
+ <section class="info">
+  <div><strong>PIPE CHALLENGE</strong><small>Avoid every pipe</small></div>
+  <div><strong>GROUND SAFE</strong><small>Landing won't kill you</small></div>
+  <div><strong>GLOBAL RANK</strong><small>Compete with players</small></div>
+ </section>
+</main>
+
+<footer>FLAPPY ARENA • BUILT FOR THE LOVE OF ARCADE GAMES</footer>
+
+<script>
+// SUPABASE CONFIGURATION
+const SUPABASE_URL="YOUR_SUPABASE_URL";
+const SUPABASE_KEY="YOUR_SUPABASE_ANON_KEY";
+
+let db=null;
+if(SUPABASE_URL.startsWith("https://") &&
+ SUPABASE_KEY!=="YOUR_SUPABASE_ANON_KEY"){
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+}
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const W=400,H=480;
+const ground=H-18;
+
+let bird,pipes,score,frame,running=false,submitted=false;
+let player=localStorage.getItem("flappyName")||"";
+let best=Number(localStorage.getItem("flappyBest")||0);
+
+const $=id=>document.getElementById(id);
+$("username").value=player;
+$("best").textContent=best;
+
+function savePlayer(){
+ const name=$("username").value.trim().slice(0,16);
+ if(!name){alert("Enter a username first!");return}
+ player=name;
+ localStorage.setItem("flappyName",player);
+ $("playerLabel").textContent="Playing as: "+player;
+}
+if(player)$("playerLabel").textContent="Playing as: "+player;
+
+$("save").onclick=savePlayer;
+
+function reset(){
+ bird={x:90,y:210,vy:0,r:14};
+ pipes=[];score=0;frame=0;submitted=false;
+ $("score").textContent=0;
+}
+
+function start(){
+ if(!player){alert("Please save your username first!");return}
+ reset();
+ running=true;
+ $("overlay").classList.add("hidden");
+}
+$("play").onclick=start;
+
+function flap(){
+ if(running)bird.vy=-6.6;
+}
+canvas.addEventListener("pointerdown",e=>{
+ e.preventDefault();flap();
+});
+document.addEventListener("keydown",e=>{
+ if(e.code==="Space"){
+  e.preventDefault();
+  if(!running && !$("overlay").classList.contains("hidden"))return;
+  flap();
+ }
+});
+
+function finish(){
+ if(!running)return;
+ running=false;
+ if(score>best){
+  best=score;
+  localStorage.setItem("flappyBest",best);
+  $("best").textContent=best;
+ }
+ $("overlayTitle").textContent="GAME OVER!";
+ $("overlayText").textContent="You scored "+score+" points. Can you beat your record?";
+ $("play").textContent="PLAY AGAIN";
+ $("overlay").classList.remove("hidden");
+ if(!submitted){submitted=true;submitScore()}
+}
+
+function drawBackground(){
+ let g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,"#4cbde9");
+ g.addColorStop(1,"#c0f2ee");
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+ ctx.fillStyle="#ffffff80";
+ for(let i=0;i<4;i++){
+  let x=(i*145-frame*.35%560+560)%560;
+  ctx.beginPath();
+  ctx.arc(x,85+(i%2)*65,19,0,7);
+  ctx.arc(x+22,85+(i%2)*65-8,23,0,7);
+  ctx.arc(x+43,85+(i%2)*65,16,0,7);
+  ctx.fill();
+ }
+ // distant hills
+ ctx.fillStyle="#8bd6a7";
+ ctx.beginPath();ctx.moveTo(0,ground);
+ for(let x=0;x<=W;x+=20)ctx.lineTo(x,ground-35-Math.sin(x*.025)*18);
+ ctx.lineTo(W,ground);ctx.fill();
+}
+
+function drawPipes(p){
+ const grad=ctx.createLinearGradient(p.x,0,p.x+55,0);
+ grad.addColorStop(0,"#087d42");
+ grad.addColorStop(.35,"#46e17d");
+ grad.addColorStop(1,"#087b3d");
+ ctx.fillStyle=grad;
+ ctx.fillRect(p.x,0,55,p.top);
+ ctx.fillRect(p.x,p.bottom,55,ground-p.bottom);
+ ctx.fillStyle="#0a7139";
+ ctx.fillRect(p.x-5,p.top-17,65,17);
+ ctx.fillRect(p.x-5,p.bottom,65,17);
+ ctx.fillStyle="#8affae";
+ ctx.fillRect(p.x+8,0,5,p.top-17);
+ ctx.fillRect(p.x+8,p.bottom+17,5,ground-p.bottom);
+}
+
+function drawBird(){
+ ctx.save();
+ ctx.translate(bird.x,bird.y);
+ ctx.rotate(Math.max(-.45,Math.min(.65,bird.vy*.06)));
+ // wing
+ ctx.fillStyle="#e6a91d";
+ ctx.beginPath();ctx.ellipse(-5,5,10,6,-.3,0,7);ctx.fill();
+ // body
+ ctx.shadowColor="#ffdd50";ctx.shadowBlur=13;
+ ctx.fillStyle="#ffdc4b";
+ ctx.beginPath();ctx.arc(0,0,14,0,7);ctx.fill();
+ ctx.shadowBlur=0;
+ ctx.fillStyle="white";
+ ctx.beginPath();ctx.arc(6,-5,5,0,7);ctx.fill();
+ ctx.fillStyle="#17243c";
+ ctx.beginPath();ctx.arc(8,-5,2,0,7);ctx.fill();
+ ctx.fillStyle="#ff793a";
+ ctx.beginPath();ctx.moveTo(10,1);ctx.lineTo(23,5);ctx.lineTo(10,8);ctx.fill();
+ ctx.restore();
+}
+
+function loop(){
+ frame++;
+ drawBackground();
+
+ if(running){
+  bird.vy+=.34;
+  bird.y+=bird.vy;
+
+  // Ground is safe: bird can land and stand there.
+  if(bird.y+bird.r>ground){
+   bird.y=ground-bird.r;
+   bird.vy=0;
+  }
+
+  // Ceiling is also safe.
+  if(bird.y-bird.r<0){
+   bird.y=bird.r;
+   bird.vy=0;
+  }
+
+  if(frame%105===1){
+   const top=55+Math.random()*175;
+   pipes.push({x:W,top,bottom:top+150,passed:false});
+  }
+
+  pipes.forEach(p=>{
+   p.x-=2.8;
+   const horizontal=bird.x+bird.r>p.x-5&&bird.x-bird.r<p.x+60;
+   const vertical=bird.y-bird.r<p.top-17||
+                  bird.y+bird.r>p.bottom+17;
+   if(horizontal&&vertical)finish();
+
+   if(!p.passed&&p.x+55<bird.x){
+    p.passed=true;score++;
+    $("score").textContent=score;
+   }
+  });
+  pipes=pipes.filter(p=>p.x>-70);
+ }
+
+ pipes.forEach(drawPipes);
+ drawBird();
+
+ // Ground decoration
+ ctx.fillStyle="#e2bd65";ctx.fillRect(0,ground,W,18);
+ ctx.fillStyle="#8fca52";ctx.fillRect(0,ground,W,6);
+ ctx.fillStyle="#c69c4d";
+ for(let x=0;x<W;x+=22)ctx.fillRect(x,ground+9,11,3);
+
+ requestAnimationFrame(loop);
+}
+reset();
+loop();
+
+async function submitScore(){
+ if(!db){
+  $("connection").textContent="Add Supabase settings to publish scores.";
+  return;
+ }
+ try{
+  const {error}=await db.from("scores").insert({
+   username:player,score:score
+  });
+  if(error)throw error;
+  $("connection").textContent="Score submitted!";
+  refreshBoard();
+ }catch(e){
+  $("connection").textContent="Submission failed: "+e.message;
+ }
+}
+
+async function refreshBoard(){
+ if(!db){
+  $("board").innerHTML='<div class="empty">Leaderboard needs Supabase setup.</div>';
+  return;
+ }
+ try{
+  const {data,error}=await db.from("scores")
+   .select("username,score")
+   .order("score",{ascending:false})
+   .limit(10);
+  if(error)throw error;
+  $("board").replaceChildren();
+  if(!data.length){
+   $("board").innerHTML='<div class="empty">No scores yet. Be the first!</div>';
+  }
+  const medals=["🥇","🥈","🥉"];
+  data.forEach((item,i)=>{
+   const row=document.createElement("div");
+   row.className="rank";
+   const medal=document.createElement("div");
+   medal.className="medal";
+   medal.textContent=medals[i]||"#"+(i+1);
+   const name=document.createElement("div");
+   name.className="rankname";
+   const strong=document.createElement("strong");
+   strong.textContent=item.username;
+   const small=document.createElement("small");
+   small.textContent="ARENA PLAYER";
+   name.append(strong,small);
+   const points=document.createElement("div");
+   points.className="rankscore";
+   points.textContent=item.score;
+   row.append(medal,name,points);
+   $("board").append(row);
+  });
+  $("connection").textContent="Leaderboard updated";
+ }catch(e){
+  $("connection").textContent="Leaderboard error: "+e.message;
+ }
+}
+$("refresh").onclick=refreshBoard;
+refreshBoard();
+</script>
+</body>
+</html>
